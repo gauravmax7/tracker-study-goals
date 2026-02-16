@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Goal Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600\&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-light: #f8f9fa;
+            --bg-dark: #121212;
+            --card-light: #ffffff;
+            --card-dark: #1e1e1e;
+            --text-light: #333333;
+            --text-dark: #e0e0e0;
+            --accent: #4a90e2;
+            --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            --shadow-dark: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        [data-theme="dark"] {
+            --bg-light: var(--bg-dark);
+            --card-light: var(--card-dark);
+            --text-light: var(--text-dark);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: var(--bg-light);
+            color: var(--text-light);
+            transition: background 0.3s, color 0.3s;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 600;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .theme-toggle {
+            background: var(--card-light);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card-light);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-dark);
+        }
+
+        .progress-circle {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .progress-circle svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .progress-circle circle {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            transition: stroke-dasharray 1s ease-in-out;
+        }
+
+        .progress-circle .bg {
+            stroke: #e0e0e0;
+        }
+
+        .progress-circle .fg {
+            stroke: var(--accent);
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .quote {
+            font-style: italic;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .streak {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .checklist {
+            list-style: none;
+        }
+
+        .checklist li {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .checklist input {
+            margin-right: 10px;
+        }
+
+        .chart-container {
+            height: 200px;
+        }
+
+        .goal-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .goal-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .goal-input button {
+            padding: 10px 15px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .goal-input button:hover {
+            background: #357abd;
+        }
+
+        .reset-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        .reset-btn:hover {
+            background: #e55a5a;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            .progress-circle {
+                width: 120px;
+                height: 120px;
+            }
+        }
+    </style>
+</head>
+<body data-theme="light">
+    <div class="container">
+        <header>
+            <div class="logo">Study Tracker</div>
+            <button class="theme-toggle" id="theme-toggle">🌙</button>
+        </header>
+
+        <div class="grid">
+            <div class="card">
+                <h2>Today's Study Goal</h2>
+                <div class="goal-input">
+                    <input type="text" id="goal-input" placeholder="e.g., 2 hours of math or 5 topics">
+                    <button id="add-goal">Add</button>
+                </div>
+                <ul id="goals-list" class="checklist"></ul>
+            </div>
+
+            <div class="card">
+                <h2>Progress Completed</h2>
+                <div class="progress-circle">
+                    <svg>
+                        <circle class="bg" cx="75" cy="75" r="60"></circle>
+                        <circle class="fg" cx="75" cy="75" r="60" id="progress-circle"></circle>
+                    </svg>
+                    <div class="progress-text" id="progress-text">0%</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>Remaining Time/Tasks</h2>
+                <p id="remaining">No goals set</p>
+            </div>
+
+            <div class="card">
+                <h2>Motivational Quote</h2>
+                <p class="quote" id="quote">"The only way to do great work is to love what you do." - Steve Jobs</p>
+            </div>
+
+            <div class="card">
+                <h2>Weekly Progress</h2>
+                <canvas id="weekly-chart" class="chart-container"></canvas>
+            </div>
+
+            <div class="card">
+                <h2>Streak Counter</h2>
+                <div class="streak" id="streak">0 days</div>
+            </div>
+        </div>
+
+        <button class="reset-btn" id="reset-day">Reset for New Day</button>
+    </div>
+
+    <script>
+        const themeToggle = document.getElementById('theme-toggle');
+        const body = document.body;
+        const addGoalBtn = document.getElementById('add-goal');
+        const goalInput = document.getElementById('goal-input');
+        const goalsList = document.getElementById('goals-list');
+        const progressCircle = document.getElementById('progress-circle');
+        const progressText = document.getElementById('progress-text');
+        const remaining = document.getElementById('remaining');
+        const quote = document.getElementById('quote');
+        const streakEl = document.getElementById('streak');
+        const resetBtn = document.getElementById('reset-day');
+
+        let goals = JSON.parse(localStorage.getItem('goals')) || [];
+        let streak = parseInt(localStorage.getItem('streak')) || 0;
+        let weeklyProgress = JSON.parse(localStorage.getItem('weeklyProgress')) || [0, 0, 0, 0, 0, 0, 0];
+        let lastReset = localStorage.getItem('lastReset') || '';
+
+        const quotes = [
+            "\"The only way to do great work is to love what you do.\" - Steve Jobs",
+            "\"Believe you can and you're halfway there.\" - Theodore Roosevelt",
+            "\"The future belongs to those who believe in the beauty of their dreams.\" - Eleanor Roosevelt",
+            "\"You miss 100% of the shots you don't take.\" - Wayne Gretzky",
+            "\"The best way to predict the future is to create it.\" - Peter Drucker"
+        ];
+
+        // Theme toggle
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = body.getAttribute('data-theme');
+            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
+            body.setAttribute('data-theme', newTheme);
+            themeToggle.textContent = newTheme === 'light' ? '🌙' : '☀️';
+            localStorage.setItem('theme', newTheme);
+        });
+
+        // Load theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        body.setAttribute('data-theme', savedTheme);
+        themeToggle.textContent = savedTheme === 'light' ? '🌙' : '☀️';
+
+        // Add goal
+        addGoalBtn.addEventListener('click', () => {
+            const goal = goalInput.value.trim();
+            if (goal) {
+                goals.push({ text: goal, completed: false });
+                goalInput.value = '';
+                saveGoals();
+                renderGoals();
+                updateProgress();
+            }
+        });
+
+        // Render goals
+        function renderGoals() {
+            goalsList.innerHTML = '';
+            goals.forEach((goal, index) => {
+                const li = document.createElement('li');
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = goal.completed;
+                checkbox.addEventListener('change', () => {
+                    goal.completed = checkbox.checked;
+                    saveGoals();
+                    updateProgress();
+                });
+                const span = document.createElement('span');
+                span.textContent = goal.text;
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = '✕';
+                deleteBtn.style.marginLeft = 'auto';
+                deleteBtn.addEventListener('click', () => {
+                    goals.splice(index, 1);
+                    saveGoals();
+                    renderGoals();
+                    updateProgress();
+                });
+                li.appendChild(checkbox);
+                li.appendChild(span);
+                li.appendChild(deleteBtn);
+                goalsList.appendChild(li);
+            });
+        }
+
+        // Update progress
+        function updateProgress() {
+            const completed = goals.filter(g => g.completed).length;
+            const total = goals.length;
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+            progressText.textContent = `${percentage}%`;
+            const circumference = 2 * Math.PI * 60;
+            const offset = circumference - (percentage / 100) * circumference;
+            progressCircle.style.strokeDasharray = `${circumference} ${circumference}`;
+            progressCircle.style.strokeDashoffset = offset;
+            remaining.textContent = total > 0 ? `${total - completed} tasks remaining` : 'No goals set';
+        }
+
+        // Save goals
+        function saveGoals() {
+            localStorage.setItem('goals', JSON.stringify(goals));
+        }
+
+        // Weekly chart
+        const ctx = document.getElementById('weekly-chart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Hours Studied',
+                    data: weeklyProgress,
+                    backgroundColor: 'rgba(74, 144, 226, 0.6)',
+                    borderColor: 'rgba(74, 144, 226, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+
+        // Update streak
+        function updateStreak() {
+            const today = new Date().toDateString();
+            if (lastReset !== today) {
+                const completed = goals.filter(g => g.completed).length;
+                const total = goals.length;
+                if (total > 0 && completed === total) {
+                    streak++;
+                } else {
+                    streak = 0;
+                }
+                localStorage.setItem('streak', streak);
+                streakEl.textContent = `${streak} days`;
+            }
+        }
+
+        // Reset day
+        resetBtn.addEventListener('click', () => {
+            const today = new Date().toDateString();
+            if (lastReset !== today) {
+                updateStreak();
+                goals = [];
+                saveGoals();
+                renderGoals();
+                updateProgress();
+                lastReset = today;
+                localStorage.setItem('lastReset', lastReset);
+                // Update weekly progress (simplified: add today's hours, assume 2 hours if completed)
+                const dayIndex = new Date().getDay() - 1; // 0 for Mon
+                weeklyProgress[dayIndex] = goals.length > 0 && goals.every(g => g.completed) ? 2 : 0;
+                localStorage.setItem('weeklyProgress', JSON.stringify(weeklyProgress));
+                chart.update();
+                quote.textContent = quotes[Math.floor(Math.random() * quotes.length)];
+            }
+        });
+
+        // Initial load
+        renderGoals();
+        updateProgress();
+        updateStreak();
+        quote.textContent = quotes[Math.floor(Math.random() * quotes.length)];
+    </script>
+</body>
+</html>
